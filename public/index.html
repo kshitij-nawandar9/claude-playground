@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Command Line Mastery - Training Apps</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', 'Roboto Mono', monospace;
+            background: #0a0e27;
+            background-image:
+                linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(5, 150, 105, 0.15) 0px, transparent 50%);
+            background-size: 50px 50px, 50px 50px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #e2e8f0;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #3b82f6 0%, #a855f7 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 900;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .apps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .app-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 16px;
+            padding: 40px;
+            backdrop-filter: blur(20px);
+            transition: all 0.3s;
+            cursor: pointer;
+            text-decoration: none;
+            display: block;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .app-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .app-card:hover::before {
+            left: 100%;
+        }
+
+        .app-card:hover {
+            transform: translateY(-5px);
+            border-color: #3b82f6;
+            box-shadow: 0 20px 60px rgba(59, 130, 246, 0.3);
+        }
+
+        .app-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .app-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 10px;
+        }
+
+        .app-description {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            margin-bottom: 20px;
+        }
+
+        .app-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            color: #60a5fa;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            color: #475569;
+            font-size: 0.9rem;
+            margin-top: 40px;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .apps-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Command Line Mastery</h1>
+            <p>Interactive training apps to master terminal shortcuts and Vim</p>
+        </div>
+
+        <div class="apps-grid">
+            <a href="terminal-shortcuts-game.html" class="app-card">
+                <div class="app-icon">⌨️</div>
+                <div class="app-title">Terminal Mastery</div>
+                <div class="app-description">
+                    Master macOS terminal shortcuts with interactive practice. Learn to navigate the command line like a pro with Ctrl+A, Ctrl+E, Option+Arrow, and more.
+                </div>
+                <div class="app-tags">
+                    <span class="tag">Bash/Zsh</span>
+                    <span class="tag">macOS</span>
+                    <span class="tag">Interactive</span>
+                </div>
+            </a>
+
+            <a href="vim-mastery.html" class="app-card">
+                <div class="app-icon">⚡</div>
+                <div class="app-title">Vim Mastery</div>
+                <div class="app-description">
+                    Learn Vim's modal editing with a fully functional editor simulator. Practice Normal, Insert, Visual, and Command modes with real-time feedback.
+                </div>
+                <div class="app-tags">
+                    <span class="tag">Vim</span>
+                    <span class="tag">Modal Editing</span>
+                    <span class="tag">Text Editor</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="footer">
+            Built with Claude Code | Open source training apps for developers
+        </div>
+    </div>
+</body>
+</html>

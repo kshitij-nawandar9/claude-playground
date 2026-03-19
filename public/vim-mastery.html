@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vim Mastery - Interactive Vim Editor Trainer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', 'Roboto Mono', monospace;
+            background: #0a0e27;
+            background-image:
+                linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(5, 150, 105, 0.15) 0px, transparent 50%);
+            background-size: 50px 50px, 50px 50px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+            min-height: 100vh;
+            padding: 20px;
+            color: #e2e8f0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 900;
+            letter-spacing: -1px;
+            text-shadow: 0 0 40px rgba(16, 185, 129, 0.3);
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.7;
+            color: #94a3b8;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            letter-spacing: 0.5px;
+        }
+
+        .editor-container {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            margin-bottom: 20px;
+        }
+
+        .mode-indicator {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        .mode-indicator.normal {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+            border: 1px solid #10b981;
+        }
+
+        .mode-indicator.insert {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            border: 1px solid #3b82f6;
+        }
+
+        .mode-indicator.visual {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+            border: 1px solid #f59e0b;
+        }
+
+        .mode-indicator.command {
+            background: rgba(168, 85, 247, 0.2);
+            color: #c084fc;
+            border: 1px solid #a855f7;
+        }
+
+        .vim-editor {
+            background: #0f172a;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 12px;
+            padding: 0;
+            box-shadow:
+                inset 0 2px 8px rgba(0,0,0,0.5),
+                0 0 40px rgba(16, 185, 129, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .vim-editor:focus-within {
+            border-color: #10b981;
+            box-shadow:
+                inset 0 2px 8px rgba(0,0,0,0.5),
+                0 0 60px rgba(16, 185, 129, 0.3);
+        }
+
+        .editor-header {
+            background: rgba(15, 23, 42, 0.8);
+            border-bottom: 1px solid rgba(16, 185, 129, 0.2);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .filename {
+            color: #6ee7b7;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .line-col {
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+
+        .editor-content {
+            padding: 20px;
+            min-height: 300px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 1rem;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        .editor-line {
+            display: flex;
+            color: #e2e8f0;
+            position: relative;
+        }
+
+        .line-number {
+            color: #475569;
+            min-width: 40px;
+            text-align: right;
+            padding-right: 15px;
+            user-select: none;
+            font-size: 0.85rem;
+        }
+
+        .line-content {
+            flex: 1;
+            white-space: pre;
+            position: relative;
+            font-size: 0;
+        }
+
+        .line-content span {
+            font-size: 1rem;
+        }
+
+        .cursor {
+            display: inline-block;
+            background: #10b981;
+            animation: blink 1s infinite;
+            box-shadow: 0 0 10px #10b981;
+            position: relative;
+        }
+
+        .cursor.insert {
+            width: 2px !important;
+            background: #3b82f6;
+            box-shadow: 0 0 10px #3b82f6;
+        }
+
+        .cursor.visual {
+            background: rgba(245, 158, 11, 0.4);
+            box-shadow: 0 0 10px #f59e0b;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.3; }
+        }
+
+        .visual-selection {
+            background: rgba(245, 158, 11, 0.3);
+            border: 1px solid rgba(245, 158, 11, 0.5);
+        }
+
+        .status-bar {
+            background: rgba(15, 23, 42, 0.9);
+            border-top: 1px solid rgba(16, 185, 129, 0.2);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .command-line {
+            color: #94a3b8;
+        }
+
+        .command-line.active {
+            color: #c084fc;
+        }
+
+        .shortcuts-panel {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        .shortcuts-panel h3 {
+            color: #6ee7b7;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .shortcut-section {
+            margin-bottom: 20px;
+        }
+
+        .shortcut-section h4 {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .shortcut-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 8px;
+        }
+
+        .shortcut-item {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            padding: 10px 15px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .shortcut-item:hover {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .shortcut-key {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #6ee7b7;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-left: 3px solid #3b82f6;
+            padding: 16px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);
+        }
+
+        .info-box strong {
+            color: #60a5fa;
+            font-size: 0.95rem;
+        }
+
+        .info-box span {
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .challenge-box {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-left: 3px solid #f59e0b;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.1);
+        }
+
+        .challenge-box h4 {
+            color: #fbbf24;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .challenge-box p {
+            color: #fcd34d;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .editor-container {
+                padding: 20px;
+            }
+
+            .shortcut-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ VIM MASTERY</h1>
+            <p>// Interactive Vim Editor Training - Master Modal Editing</p>
+        </div>
+
+        <div class="editor-container">
+            <div class="info-box">
+                <strong>🎯 How Vim Works:</strong>
+                <span>Vim is a <strong style="color: #e2e8f0;">modal editor</strong>. Press <strong style="color: #6ee7b7;">i</strong> for INSERT mode, <strong style="color: #6ee7b7;">ESC</strong> for NORMAL mode, <strong style="color: #6ee7b7;">v</strong> for VISUAL mode, <strong style="color: #6ee7b7;">:</strong> for COMMAND mode. Click the editor and start practicing!</span>
+            </div>
+
+            <div class="mode-indicator normal" id="modeIndicator">NORMAL</div>
+
+            <div class="vim-editor" id="vimEditor" tabindex="0">
+                <div class="editor-header">
+                    <span class="filename">practice.txt</span>
+                    <span class="line-col" id="lineCol">Line 1, Col 1</span>
+                </div>
+                <div class="editor-content" id="editorContent">
+                    <!-- Content will be rendered here -->
+                </div>
+                <div class="status-bar">
+                    <div class="command-line" id="commandLine">-- NORMAL --</div>
+                    <div class="line-col" id="statusLineCol">1,1</div>
+                </div>
+            </div>
+
+            <div class="challenge-box">
+                <h4>🎮 Try This Challenge:</h4>
+                <p>1. Press <strong>i</strong> to enter INSERT mode and type some text<br>
+                2. Press <strong>ESC</strong> to return to NORMAL mode<br>
+                3. Use <strong>h,j,k,l</strong> to move around (left, down, up, right)<br>
+                4. Press <strong>dd</strong> to delete a line<br>
+                5. Press <strong>u</strong> to undo<br>
+                6. Press <strong>v</strong> to start VISUAL mode and select text<br>
+                7. Press <strong>:wq</strong> to simulate save and quit</p>
+            </div>
+        </div>
+
+        <div class="shortcuts-panel">
+            <h3>📋 Vim Shortcuts Reference</h3>
+
+            <div class="shortcut-section">
+                <h4>Mode Switching</h4>
+                <div class="shortcut-grid">
+                    <div class="shortcut-item">
+                        <span>Insert Mode</span>
+                        <span class="shortcut-key">i</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Normal Mode</span>
+                        <span class="shortcut-key">ESC</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Visual Mode</span>
+                        <span class="shortcut-key">v</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Command Mode</span>
+                        <span class="shortcut-key">:</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Insert at End</span>
+                        <span class="shortcut-key">A</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Insert New Line Below</span>
+                        <span class="shortcut-key">o</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shortcut-section">
+                <h4>Movement (Normal Mode)</h4>
+                <div class="shortcut-grid">
+                    <div class="shortcut-item">
+                        <span>Left</span>
+                        <span class="shortcut-key">h</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Down</span>
+                        <span class="shortcut-key">j</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Up</span>
+                        <span class="shortcut-key">k</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Right</span>
+                        <span class="shortcut-key">l</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Word Forward</span>
+                        <span class="shortcut-key">w</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Word Backward</span>
+                        <span class="shortcut-key">b</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Line Start</span>
+                        <span class="shortcut-key">0</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Line End</span>
+                        <span class="shortcut-key">$</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Go to Line</span>
+                        <span class="shortcut-key">gg / G</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shortcut-section">
+                <h4>Editing (Normal Mode)</h4>
+                <div class="shortcut-grid">
+                    <div class="shortcut-item">
+                        <span>Delete Line</span>
+                        <span class="shortcut-key">dd</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Delete Character</span>
+                        <span class="shortcut-key">x</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Delete Word</span>
+                        <span class="shortcut-key">dw</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Yank (Copy) Line</span>
+                        <span class="shortcut-key">yy</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Paste</span>
+                        <span class="shortcut-key">p</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Undo</span>
+                        <span class="shortcut-key">u</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Redo</span>
+                        <span class="shortcut-key">Ctrl+r</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Replace Character</span>
+                        <span class="shortcut-key">r</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shortcut-section">
+                <h4>Commands</h4>
+                <div class="shortcut-grid">
+                    <div class="shortcut-item">
+                        <span>Save</span>
+                        <span class="shortcut-key">:w</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Quit</span>
+                        <span class="shortcut-key">:q</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Save & Quit</span>
+                        <span class="shortcut-key">:wq</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <span>Quit without Save</span>
+                        <span class="shortcut-key">:q!</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Vim Editor State
+        let mode = 'normal'; // normal, insert, visual, command
+        let lines = ['Hello, World!', 'Welcome to Vim Mastery', 'Practice your Vim skills here', '', 'Try editing this text!'];
+        let cursorLine = 0;
+        let cursorCol = 0;
+        let visualStart = null;
+        let commandBuffer = '';
+        let clipboard = '';
+        let undoStack = [];
+        let redoStack = [];
+
+        const editor = document.getElementById('vimEditor');
+        const editorContent = document.getElementById('editorContent');
+        const modeIndicator = document.getElementById('modeIndicator');
+        const commandLine = document.getElementById('commandLine');
+        const lineColDisplay = document.getElementById('lineCol');
+        const statusLineCol = document.getElementById('statusLineCol');
+
+        // Save state for undo
+        function saveState() {
+            undoStack.push({
+                lines: JSON.parse(JSON.stringify(lines)),
+                cursorLine,
+                cursorCol
+            });
+            if (undoStack.length > 50) undoStack.shift();
+            redoStack = [];
+        }
+
+        // Undo
+        function undo() {
+            if (undoStack.length === 0) return;
+            const current = {
+                lines: JSON.parse(JSON.stringify(lines)),
+                cursorLine,
+                cursorCol
+            };
+            redoStack.push(current);
+            const state = undoStack.pop();
+            lines = state.lines;
+            cursorLine = state.cursorLine;
+            cursorCol = state.cursorCol;
+        }
+
+        // Redo
+        function redo() {
+            if (redoStack.length === 0) return;
+            const current = {
+                lines: JSON.parse(JSON.stringify(lines)),
+                cursorLine,
+                cursorCol
+            };
+            undoStack.push(current);
+            const state = redoStack.pop();
+            lines = state.lines;
+            cursorLine = state.cursorLine;
+            cursorCol = state.cursorCol;
+        }
+
+        // Update mode
+        function setMode(newMode) {
+            mode = newMode;
+            modeIndicator.className = `mode-indicator ${mode}`;
+
+            switch(mode) {
+                case 'normal':
+                    modeIndicator.textContent = 'NORMAL';
+                    commandLine.textContent = '-- NORMAL --';
+                    commandLine.className = 'command-line';
+                    break;
+                case 'insert':
+                    modeIndicator.textContent = 'INSERT';
+                    commandLine.textContent = '-- INSERT --';
+                    commandLine.className = 'command-line';
+                    break;
+                case 'visual':
+                    modeIndicator.textContent = 'VISUAL';
+                    commandLine.textContent = '-- VISUAL --';
+                    commandLine.className = 'command-line';
+                    visualStart = { line: cursorLine, col: cursorCol };
+                    break;
+                case 'command':
+                    modeIndicator.textContent = 'COMMAND';
+                    commandLine.className = 'command-line active';
+                    commandBuffer = ':';
+                    commandLine.textContent = commandBuffer;
+                    break;
+            }
+            render();
+        }
+
+        // Render editor
+        function render() {
+            editorContent.innerHTML = '';
+
+            lines.forEach((line, lineIndex) => {
+                const lineDiv = document.createElement('div');
+                lineDiv.className = 'editor-line';
+
+                const lineNum = document.createElement('div');
+                lineNum.className = 'line-number';
+                lineNum.textContent = lineIndex + 1;
+
+                const lineContent = document.createElement('div');
+                lineContent.className = 'line-content';
+
+                // Render characters
+                let html = '';
+                const maxCol = Math.max(line.length, lineIndex === cursorLine ? cursorCol : 0);
+
+                for (let col = 0; col <= maxCol; col++) {
+                    const char = line[col];
+
+                    // Check if cursor
+                    if (lineIndex === cursorLine && col === cursorCol) {
+                        const cursorClass = mode === 'insert' ? 'cursor insert' :
+                                          mode === 'visual' ? 'cursor visual' : 'cursor';
+                        if (char !== undefined) {
+                            html += `<span class="${cursorClass}">${char === ' ' ? '&nbsp;' : char}</span>`;
+                        } else {
+                            html += `<span class="${cursorClass}">&nbsp;</span>`;
+                        }
+                    } else if (char !== undefined) {
+                        if (mode === 'visual' && visualStart && isInVisualSelection(lineIndex, col)) {
+                            html += `<span class="visual-selection">${char === ' ' ? '&nbsp;' : char}</span>`;
+                        } else {
+                            html += `<span>${char === ' ' ? '&nbsp;' : char}</span>`;
+                        }
+                    }
+                }
+
+                lineContent.innerHTML = html || '<span>&nbsp;</span>';
+
+                lineDiv.appendChild(lineNum);
+                lineDiv.appendChild(lineContent);
+                editorContent.appendChild(lineDiv);
+            });
+
+            // Update status
+            lineColDisplay.textContent = `Line ${cursorLine + 1}, Col ${cursorCol + 1}`;
+            statusLineCol.textContent = `${cursorLine + 1},${cursorCol + 1}`;
+        }
+
+        // Check if position is in visual selection
+        function isInVisualSelection(line, col) {
+            if (!visualStart) return false;
+
+            const startLine = Math.min(visualStart.line, cursorLine);
+            const endLine = Math.max(visualStart.line, cursorLine);
+
+            if (line < startLine || line > endLine) return false;
+
+            if (startLine === endLine) {
+                const startCol = Math.min(visualStart.col, cursorCol);
+                const endCol = Math.max(visualStart.col, cursorCol);
+                return col >= startCol && col <= endCol;
+            }
+
+            if (line === startLine) {
+                return col >= Math.min(visualStart.col, cursorCol);
+            }
+            if (line === endLine) {
+                return col <= Math.max(visualStart.col, cursorCol);
+            }
+
+            return true;
+        }
+
+        // Constrain cursor
+        function constrainCursor() {
+            cursorLine = Math.max(0, Math.min(cursorLine, lines.length - 1));
+            const maxCol = mode === 'insert' ? lines[cursorLine].length : Math.max(0, lines[cursorLine].length - 1);
+            cursorCol = Math.max(0, Math.min(cursorCol, maxCol));
+        }
+
+        // Handle keyboard
+        editor.addEventListener('keydown', (e) => {
+            if (mode === 'insert') {
+                handleInsertMode(e);
+            } else if (mode === 'command') {
+                handleCommandMode(e);
+            } else if (mode === 'visual') {
+                handleVisualMode(e);
+            } else {
+                handleNormalMode(e);
+            }
+        });
+
+        function handleNormalMode(e) {
+            const key = e.key;
+
+            // Mode switches
+            if (key === 'i') {
+                e.preventDefault();
+                setMode('insert');
+                return;
+            }
+            if (key === 'I') {
+                e.preventDefault();
+                cursorCol = 0;
+                setMode('insert');
+                return;
+            }
+            if (key === 'a') {
+                e.preventDefault();
+                cursorCol = Math.min(cursorCol + 1, lines[cursorLine].length);
+                setMode('insert');
+                return;
+            }
+            if (key === 'A') {
+                e.preventDefault();
+                cursorCol = lines[cursorLine].length;
+                setMode('insert');
+                return;
+            }
+            if (key === 'o') {
+                e.preventDefault();
+                saveState();
+                lines.splice(cursorLine + 1, 0, '');
+                cursorLine++;
+                cursorCol = 0;
+                setMode('insert');
+                return;
+            }
+            if (key === 'O') {
+                e.preventDefault();
+                saveState();
+                lines.splice(cursorLine, 0, '');
+                cursorCol = 0;
+                setMode('insert');
+                return;
+            }
+            if (key === 'v') {
+                e.preventDefault();
+                setMode('visual');
+                return;
+            }
+            if (key === ':') {
+                e.preventDefault();
+                setMode('command');
+                return;
+            }
+
+            // Movement
+            if (key === 'h' || key === 'ArrowLeft') {
+                e.preventDefault();
+                cursorCol = Math.max(0, cursorCol - 1);
+                constrainCursor();
+                render();
+                return;
+            }
+            if (key === 'j' || key === 'ArrowDown') {
+                e.preventDefault();
+                cursorLine++;
+                constrainCursor();
+                render();
+                return;
+            }
+            if (key === 'k' || key === 'ArrowUp') {
+                e.preventDefault();
+                cursorLine--;
+                constrainCursor();
+                render();
+                return;
+            }
+            if (key === 'l' || key === 'ArrowRight') {
+                e.preventDefault();
+                cursorCol++;
+                constrainCursor();
+                render();
+                return;
+            }
+            if (key === 'w') {
+                e.preventDefault();
+                // Move to next word
+                const line = lines[cursorLine];
+                let pos = cursorCol + 1;
+                while (pos < line.length && line[pos] === ' ') pos++;
+                while (pos < line.length && line[pos] !== ' ') pos++;
+                cursorCol = pos < line.length ? pos : line.length - 1;
+                constrainCursor();
+                render();
+                return;
+            }
+            if (key === 'b') {
+                e.preventDefault();
+                // Move to previous word
+                let pos = cursorCol - 1;
+                while (pos > 0 && lines[cursorLine][pos] === ' ') pos--;
+                while (pos > 0 && lines[cursorLine][pos - 1] !== ' ') pos--;
+                cursorCol = Math.max(0, pos);
+                render();
+                return;
+            }
+            if (key === '0') {
+                e.preventDefault();
+                cursorCol = 0;
+                render();
+                return;
+            }
+            if (key === '$') {
+                e.preventDefault();
+                cursorCol = Math.max(0, lines[cursorLine].length - 1);
+                render();
+                return;
+            }
+            if (key === 'g') {
+                e.preventDefault();
+                cursorLine = 0;
+                cursorCol = 0;
+                render();
+                return;
+            }
+            if (key === 'G') {
+                e.preventDefault();
+                cursorLine = lines.length - 1;
+                cursorCol = 0;
+                constrainCursor();
+                render();
+                return;
+            }
+
+            // Editing
+            if (key === 'd') {
+                e.preventDefault();
+                // Wait for next key
+                const handler = (e2) => {
+                    if (e2.key === 'd') {
+                        e2.preventDefault();
+                        saveState();
+                        clipboard = lines[cursorLine];
+                        lines.splice(cursorLine, 1);
+                        if (lines.length === 0) lines = [''];
+                        constrainCursor();
+                        render();
+                    }
+                    editor.removeEventListener('keydown', handler);
+                };
+                editor.addEventListener('keydown', handler);
+                return;
+            }
+            if (key === 'x') {
+                e.preventDefault();
+                saveState();
+                const line = lines[cursorLine];
+                lines[cursorLine] = line.slice(0, cursorCol) + line.slice(cursorCol + 1);
+                constrainCursor();
+                render();
+                return;
+            }
+            if (key === 'y') {
+                e.preventDefault();
+                const handler = (e2) => {
+                    if (e2.key === 'y') {
+                        e2.preventDefault();
+                        clipboard = lines[cursorLine];
+                    }
+                    editor.removeEventListener('keydown', handler);
+                };
+                editor.addEventListener('keydown', handler);
+                return;
+            }
+            if (key === 'p') {
+                e.preventDefault();
+                saveState();
+                lines.splice(cursorLine + 1, 0, clipboard);
+                cursorLine++;
+                render();
+                return;
+            }
+            if (key === 'u') {
+                e.preventDefault();
+                undo();
+                render();
+                return;
+            }
+            if (e.ctrlKey && key === 'r') {
+                e.preventDefault();
+                redo();
+                render();
+                return;
+            }
+        }
+
+        function handleInsertMode(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setMode('normal');
+                cursorCol = Math.max(0, cursorCol - 1);
+                constrainCursor();
+                return;
+            }
+
+            if (e.key === 'Backspace') {
+                e.preventDefault();
+                saveState();
+                if (cursorCol > 0) {
+                    const line = lines[cursorLine];
+                    lines[cursorLine] = line.slice(0, cursorCol - 1) + line.slice(cursorCol);
+                    cursorCol--;
+                } else if (cursorLine > 0) {
+                    const currentLine = lines[cursorLine];
+                    lines.splice(cursorLine, 1);
+                    cursorLine--;
+                    cursorCol = lines[cursorLine].length;
+                    lines[cursorLine] += currentLine;
+                }
+                render();
+                return;
+            }
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveState();
+                const line = lines[cursorLine];
+                const before = line.slice(0, cursorCol);
+                const after = line.slice(cursorCol);
+                lines[cursorLine] = before;
+                lines.splice(cursorLine + 1, 0, after);
+                cursorLine++;
+                cursorCol = 0;
+                render();
+                return;
+            }
+
+            if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                saveState();
+                const line = lines[cursorLine];
+                lines[cursorLine] = line.slice(0, cursorCol) + e.key + line.slice(cursorCol);
+                cursorCol++;
+                render();
+                return;
+            }
+        }
+
+        function handleVisualMode(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                visualStart = null;
+                setMode('normal');
+                return;
+            }
+
+            // Allow movement
+            if (e.key === 'h' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                cursorCol = Math.max(0, cursorCol - 1);
+                constrainCursor();
+                render();
+                return;
+            }
+            if (e.key === 'j' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                cursorLine++;
+                constrainCursor();
+                render();
+                return;
+            }
+            if (e.key === 'k' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                cursorLine--;
+                constrainCursor();
+                render();
+                return;
+            }
+            if (e.key === 'l' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                cursorCol++;
+                constrainCursor();
+                render();
+                return;
+            }
+
+            if (e.key === 'd') {
+                e.preventDefault();
+                saveState();
+                // Delete selection
+                const startLine = Math.min(visualStart.line, cursorLine);
+                const endLine = Math.max(visualStart.line, cursorLine);
+                lines.splice(startLine, endLine - startLine + 1);
+                if (lines.length === 0) lines = [''];
+                cursorLine = startLine;
+                cursorCol = 0;
+                visualStart = null;
+                setMode('normal');
+                return;
+            }
+        }
+
+        function handleCommandMode(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setMode('normal');
+                return;
+            }
+
+            if (e.key === 'Backspace') {
+                e.preventDefault();
+                if (commandBuffer.length > 1) {
+                    commandBuffer = commandBuffer.slice(0, -1);
+                    commandLine.textContent = commandBuffer;
+                } else {
+                    setMode('normal');
+                }
+                return;
+            }
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                executeCommand(commandBuffer.slice(1));
+                setMode('normal');
+                return;
+            }
+
+            if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                commandBuffer += e.key;
+                commandLine.textContent = commandBuffer;
+                return;
+            }
+        }
+
+        function executeCommand(cmd) {
+            if (cmd === 'w') {
+                commandLine.textContent = '"practice.txt" saved';
+                setTimeout(() => render(), 1000);
+            } else if (cmd === 'q') {
+                commandLine.textContent = 'Quit (simulated)';
+                setTimeout(() => render(), 1000);
+            } else if (cmd === 'wq') {
+                commandLine.textContent = '"practice.txt" saved and quit (simulated)';
+                setTimeout(() => render(), 1000);
+            } else if (cmd === 'q!') {
+                commandLine.textContent = 'Quit without saving (simulated)';
+                setTimeout(() => render(), 1000);
+            } else {
+                commandLine.textContent = `Not an editor command: ${cmd}`;
+                setTimeout(() => render(), 1000);
+            }
+        }
+
+        // Initialize
+        editor.focus();
+        render();
+    </script>
+</body>
+</html>

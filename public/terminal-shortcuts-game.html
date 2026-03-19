@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal Mastery - macOS Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', 'Roboto Mono', monospace;
+            background: #0a0e27;
+            background-image:
+                linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(5, 150, 105, 0.15) 0px, transparent 50%);
+            background-size: 50px 50px, 50px 50px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+            min-height: 100vh;
+            padding: 20px;
+            color: #e2e8f0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #3b82f6 0%, #a855f7 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 900;
+            letter-spacing: -1px;
+            text-shadow: 0 0 40px rgba(59, 130, 246, 0.3);
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.7;
+            color: #94a3b8;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            letter-spacing: 0.5px;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .mode-btn {
+            padding: 15px 30px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: #94a3b8;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .mode-btn:hover::before {
+            left: 100%;
+        }
+
+        .mode-btn:hover {
+            border-color: #3b82f6;
+            color: #3b82f6;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3), inset 0 0 20px rgba(59, 130, 246, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+            border-color: #3b82f6;
+            color: #60a5fa;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.4), inset 0 0 20px rgba(59, 130, 246, 0.1);
+        }
+
+        .game-area {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+            min-height: 500px;
+            backdrop-filter: blur(20px);
+        }
+
+        /* Sandbox Mode */
+        .sandbox-container {
+            display: none;
+        }
+
+        .sandbox-container.active {
+            display: block;
+        }
+
+        .terminal-display {
+            background: #0f172a;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            box-shadow:
+                inset 0 2px 8px rgba(0,0,0,0.5),
+                0 0 40px rgba(59, 130, 246, 0.1);
+            position: relative;
+        }
+
+        .terminal-display::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 0, 0, 0.15),
+                    rgba(0, 0, 0, 0.15) 1px,
+                    transparent 1px,
+                    transparent 2px
+                ),
+                linear-gradient(90deg,
+                    transparent 0%,
+                    rgba(59, 130, 246, 0.03) 50%,
+                    transparent 100%);
+            pointer-events: none;
+            border-radius: 12px;
+            opacity: 0.5;
+        }
+
+        .terminal-display:focus {
+            outline: none !important;
+            border-color: #3b82f6;
+            box-shadow:
+                inset 0 2px 8px rgba(0,0,0,0.5),
+                0 0 60px rgba(59, 130, 246, 0.3),
+                0 0 20px rgba(59, 130, 246, 0.2);
+        }
+
+        .terminal-header {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .dot.red {
+            background: #ef4444;
+            color: #ef4444;
+        }
+        .dot.yellow {
+            background: #f59e0b;
+            color: #f59e0b;
+        }
+        .dot.green {
+            background: #10b981;
+            color: #10b981;
+        }
+
+        .terminal-line {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .prompt {
+            color: #22d3ee;
+            margin-right: 12px;
+            user-select: none;
+            text-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+        }
+
+        .command-text {
+            color: #e2e8f0;
+            position: relative;
+            flex: 1;
+            white-space: pre;
+            font-size: 0; /* Remove spacing between inline elements */
+        }
+
+        .command-text span {
+            font-size: 1.1rem; /* Restore font size for actual content */
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.1rem;
+            background: #22d3ee;
+            animation: blink 1s infinite;
+            vertical-align: baseline;
+            box-shadow: 0 0 8px #22d3ee;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+
+        .action-btn {
+            padding: 16px 20px;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .action-btn:hover::before {
+            left: 100%;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+            border-color: #3b82f6;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+        }
+
+        .action-btn:active {
+            transform: translateY(0px);
+        }
+
+        .action-btn .shortcut {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-family: 'Monaco', monospace;
+            white-space: nowrap;
+            color: #60a5fa;
+        }
+
+        .preset-commands {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .preset-btn {
+            padding: 10px 18px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Monaco', monospace;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            color: #94a3b8;
+        }
+
+        .preset-btn:hover {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: #3b82f6;
+            color: #60a5fa;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
+        }
+
+        /* Quiz Mode */
+        .quiz-container {
+            display: none;
+        }
+
+        .quiz-container.active {
+            display: block;
+        }
+
+        .question-card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.1);
+        }
+
+        .question-number {
+            color: #60a5fa;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 10px;
+        }
+
+        .scenario {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-family: 'Monaco', monospace;
+            color: #94a3b8;
+            border-left: 3px solid #22d3ee;
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.1);
+        }
+
+        .answer-options {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            text-align: left;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: #e2e8f0;
+        }
+
+        .option-btn:hover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+            transform: translateX(5px);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+        }
+
+        .option-btn.correct {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: #10b981;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
+        }
+
+        .option-btn.incorrect {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: #ef4444;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.3);
+        }
+
+        .option-btn.disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .option-letter {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .option-btn.correct .option-letter {
+            background: #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+
+        .option-btn.incorrect .option-letter {
+            background: #ef4444;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .feedback-box {
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+        }
+
+        .feedback-box.show {
+            display: block;
+        }
+
+        .feedback-box.correct {
+            background: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+            border: 1px solid #10b981;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
+        }
+
+        .feedback-box.incorrect {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid #ef4444;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.3);
+        }
+
+        .next-question-btn {
+            margin-top: 20px;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border: 1px solid #3b82f6;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: none;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .next-question-btn.show {
+            display: inline-block;
+        }
+
+        .next-question-btn:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 0 40px rgba(59, 130, 246, 0.5);
+        }
+
+        /* Challenge Mode */
+        .challenge-container {
+            display: none;
+        }
+
+        .challenge-container.active {
+            display: block;
+        }
+
+        .challenge-card {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(234, 179, 8, 0.15) 100%);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 0 40px rgba(245, 158, 11, 0.2);
+        }
+
+        .challenge-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fbbf24;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 20px rgba(251, 191, 36, 0.4);
+        }
+
+        .challenge-description {
+            color: #fcd34d;
+            font-size: 1rem;
+            line-height: 1.6;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .steps-container {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .step {
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            background: rgba(15, 23, 42, 0.6);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: #e2e8f0;
+        }
+
+        .step:hover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+        }
+
+        .step.completed {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: #10b981;
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
+        }
+
+        .step-number {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            flex-shrink: 0;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .step.completed .step-number {
+            background: #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+
+        .step-text {
+            flex: 1;
+        }
+
+        .step-text strong {
+            color: #e2e8f0;
+        }
+
+        .step-check {
+            font-size: 1.5rem;
+            display: none;
+            color: #6ee7b7;
+        }
+
+        .step.completed .step-check {
+            display: block;
+        }
+
+        /* Stats */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 5px;
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .cheat-sheet {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        .cheat-sheet h3 {
+            color: #60a5fa;
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .cheat-sheet p {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .shortcut-grid {
+            display: grid;
+        }
+
+
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .header p {
+                font-size: 0.85rem;
+            }
+
+            .mode-selector {
+                flex-direction: column;
+            }
+
+            .shortcut-grid {
+                grid-template-columns: 1fr !important;
+            }
+
+            .game-area {
+                padding: 25px;
+            }
+        }
+
+        /* Glow animation for focused elements */
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(59, 130, 246, 0.5); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ TERMINAL MASTERY</h1>
+            <p>// Interactive Training for macOS Terminal Shortcuts</p>
+        </div>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" data-mode="sandbox">🎮 Sandbox Mode</button>
+            <button class="mode-btn" data-mode="quiz">📝 Quiz Mode</button>
+            <button class="mode-btn" data-mode="challenge">🏆 Challenge Mode</button>
+        </div>
+
+        <div class="game-area">
+            <!-- Sandbox Mode -->
+            <div class="sandbox-container active">
+                <h2 style="margin-bottom: 20px; color: #60a5fa; font-weight: 700; text-shadow: 0 0 20px rgba(59, 130, 246, 0.3);">Practice with Keyboard Shortcuts or Click Buttons</h2>
+                <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-left: 3px solid #3b82f6; padding: 16px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);">
+                    <strong style="color: #60a5fa; font-size: 0.95rem;">⚡ How to Practice:</strong>
+                    <span style="color: #cbd5e1; font-size: 0.9rem; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">Click the terminal area below (you'll see a cyan glow), then you can <strong style="color: #e2e8f0;">type normally</strong> AND use shortcuts! Try typing some text, then use Ctrl+A to jump to start, Ctrl+E for end, Option+→ to move by word, Backspace/Delete to remove chars, etc. The buttons highlight when you use shortcuts!</span>
+                </div>
+
+                <div class="preset-commands">
+                    <button class="preset-btn" data-cmd="git push origin main">git push origin main</button>
+                    <button class="preset-btn" data-cmd="docker compose up --build">docker compose up --build</button>
+                    <button class="preset-btn" data-cmd="npm install --save-dev typescript">npm install --save-dev typescript</button>
+                    <button class="preset-btn" data-cmd="kubectl get pods --all-namespaces">kubectl get pods --all-namespaces</button>
+                </div>
+
+                <div class="terminal-display" id="terminalDisplay" tabindex="0" style="cursor: text; outline: 2px solid transparent; transition: outline 0.2s;">
+                    <div class="terminal-header">
+                        <div class="dot red"></div>
+                        <div class="dot yellow"></div>
+                        <div class="dot green"></div>
+                    </div>
+                    <div class="terminal-line">
+                        <span class="prompt">$</span>
+                        <div class="command-text" id="commandText"><span id="beforeCursor"></span><span class="cursor"></span><span id="afterCursor"></span></div>
+                    </div>
+                    <div style="color: #22d3ee; font-size: 0.85rem; margin-top: 10px; opacity: 0.7;">
+                        Cursor position: <span id="cursorPosDisplay">0</span> / <span id="commandLengthDisplay">0</span>
+                    </div>
+                </div>
+
+                <div class="cheat-sheet" style="margin-bottom: 25px;">
+                    <h3 style="margin-bottom: 20px;">📋 Interactive Shortcuts Reference</h3>
+                    <p style="color: #6b7280; margin-bottom: 20px;">Click any button to see it in action, or use your keyboard after clicking the terminal!</p>
+                    <div class="shortcut-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
+                        <button class="action-btn" data-action="start" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Jump to Start</span>
+                                <span class="shortcut">Ctrl + A</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="end" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Jump to End</span>
+                                <span class="shortcut">Ctrl + E</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="wordForward" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Word Forward</span>
+                                <span class="shortcut">Option + →</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="wordBackward" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Word Backward</span>
+                                <span class="shortcut">Option + ←</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="deleteWord" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Delete Word</span>
+                                <span class="shortcut">Option + Delete</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="clearBefore" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Clear Before Cursor</span>
+                                <span class="shortcut">Ctrl + U</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="clearAfter" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Clear After Cursor</span>
+                                <span class="shortcut">Ctrl + K</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="swap" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Swap Characters</span>
+                                <span class="shortcut">Ctrl + T</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="clearAll" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Clear Line</span>
+                                <span class="shortcut">Ctrl + C</span>
+                            </div>
+                        </button>
+                        <button class="action-btn" data-action="reset" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <span>Reset Command</span>
+                                <span class="shortcut">↻</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Mode -->
+            <div class="quiz-container">
+                <div class="stats-bar">
+                    <div class="stat-box">
+                        <div class="stat-value" id="quizScore">0</div>
+                        <div class="stat-label">Score</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="quizProgress">0/10</div>
+                        <div class="stat-label">Progress</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="quizStreak">0</div>
+                        <div class="stat-label">Streak</div>
+                    </div>
+                </div>
+
+                <div id="quizContent">
+                    <!-- Quiz questions will be inserted here -->
+                </div>
+
+                <div class="feedback-box" id="quizFeedback"></div>
+                <button class="next-question-btn" id="nextQuestionBtn">Next Question →</button>
+            </div>
+
+            <!-- Challenge Mode -->
+            <div class="challenge-container">
+                <div class="challenge-card">
+                    <div class="challenge-title">
+                        <span>🎯</span>
+                        <span id="challengeTitle">Master Challenge</span>
+                    </div>
+                    <div class="challenge-description" id="challengeDescription">
+                        Complete all steps to master this terminal workflow!
+                    </div>
+                </div>
+
+                <div class="steps-container" id="challengeSteps">
+                    <!-- Steps will be inserted here -->
+                </div>
+
+                <div class="stats-bar">
+                    <div class="stat-box">
+                        <div class="stat-value" id="challengeProgress">0%</div>
+                        <div class="stat-label">Completed</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="challengesCompleted">0</div>
+                        <div class="stat-label">Challenges</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sandbox Mode
+        let currentCommand = 'git push origin main';
+        let cursorPosition = 'git push origin main'.length; // Start at end
+
+        const beforeCursor = document.getElementById('beforeCursor');
+        const afterCursor = document.getElementById('afterCursor');
+        let originalCommand = currentCommand;
+
+        function updateDisplay() {
+            beforeCursor.textContent = currentCommand.substring(0, cursorPosition);
+            afterCursor.textContent = currentCommand.substring(cursorPosition);
+
+            // Update position indicators
+            const posDisplay = document.getElementById('cursorPosDisplay');
+            const lengthDisplay = document.getElementById('commandLengthDisplay');
+            if (posDisplay) posDisplay.textContent = cursorPosition;
+            if (lengthDisplay) lengthDisplay.textContent = currentCommand.length;
+        }
+
+        function findWordBoundaryForward() {
+            let pos = cursorPosition;
+            // Skip current word
+            while (pos < currentCommand.length && currentCommand[pos] !== ' ') pos++;
+            // Skip spaces
+            while (pos < currentCommand.length && currentCommand[pos] === ' ') pos++;
+            return pos;
+        }
+
+        function findWordBoundaryBackward() {
+            let pos = cursorPosition;
+            // Skip spaces before cursor
+            while (pos > 0 && currentCommand[pos - 1] === ' ') pos--;
+            // Skip word
+            while (pos > 0 && currentCommand[pos - 1] !== ' ') pos--;
+            return pos;
+        }
+
+        function deleteWordBeforeCursor() {
+            const wordStart = findWordBoundaryBackward();
+            currentCommand = currentCommand.substring(0, wordStart) + currentCommand.substring(cursorPosition);
+            cursorPosition = wordStart;
+        }
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentCommand = btn.dataset.cmd;
+                originalCommand = currentCommand;
+                cursorPosition = currentCommand.length;
+                updateDisplay();
+            });
+        });
+
+        document.querySelectorAll('.action-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const action = btn.dataset.action;
+
+                // Visual feedback
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    btn.style.transform = '';
+                }, 100);
+
+                switch(action) {
+                    case 'start':
+                        cursorPosition = 0;
+                        break;
+                    case 'end':
+                        cursorPosition = currentCommand.length;
+                        break;
+                    case 'wordForward':
+                        cursorPosition = findWordBoundaryForward();
+                        break;
+                    case 'wordBackward':
+                        cursorPosition = findWordBoundaryBackward();
+                        break;
+                    case 'deleteWord':
+                        deleteWordBeforeCursor();
+                        break;
+                    case 'clearBefore':
+                        currentCommand = currentCommand.substring(cursorPosition);
+                        cursorPosition = 0;
+                        break;
+                    case 'clearAfter':
+                        currentCommand = currentCommand.substring(0, cursorPosition);
+                        break;
+                    case 'swap':
+                        if (cursorPosition >= 2) {
+                            const before = currentCommand.substring(0, cursorPosition - 2);
+                            const char1 = currentCommand[cursorPosition - 2];
+                            const char2 = currentCommand[cursorPosition - 1];
+                            const after = currentCommand.substring(cursorPosition);
+                            currentCommand = before + char2 + char1 + after;
+                        }
+                        break;
+                    case 'clearAll':
+                        currentCommand = '';
+                        cursorPosition = 0;
+                        break;
+                    case 'reset':
+                        currentCommand = originalCommand;
+                        cursorPosition = originalCommand.length;
+                        break;
+                }
+
+                updateDisplay();
+            });
+        });
+
+        // Quiz Mode
+        const quizQuestions = [
+            {
+                question: "You want to jump to the beginning of your command. Which shortcut do you use?",
+                scenario: "$ git push origin main█",
+                options: [
+                    { text: "Ctrl + A", correct: true },
+                    { text: "Cmd + Left Arrow", correct: false },
+                    { text: "Home key", correct: false },
+                    { text: "Ctrl + B", correct: false }
+                ],
+                explanation: "Ctrl + A moves the cursor to the start of the line in terminal."
+            },
+            {
+                question: "How do you delete the last word you typed?",
+                scenario: "$ npm install --save-dev wrong█",
+                options: [
+                    { text: "Backspace repeatedly", correct: false },
+                    { text: "Option + Delete", correct: true },
+                    { text: "Ctrl + W", correct: true },
+                    { text: "Cmd + Backspace", correct: false }
+                ],
+                explanation: "Option + Delete (or Ctrl + W) deletes the word before the cursor."
+            },
+            {
+                question: "You want to clear everything after the cursor. What do you press?",
+                scenario: "$ cd /home/user/█wrong/directory",
+                options: [
+                    { text: "Ctrl + K", correct: true },
+                    { text: "Ctrl + U", correct: false },
+                    { text: "Delete key repeatedly", correct: false },
+                    { text: "Cmd + Delete", correct: false }
+                ],
+                explanation: "Ctrl + K clears from cursor to end of line."
+            },
+            {
+                question: "How do you jump forward by one word?",
+                scenario: "$ █docker compose up --build",
+                options: [
+                    { text: "Option + Right Arrow", correct: true },
+                    { text: "Ctrl + Right Arrow", correct: false },
+                    { text: "Ctrl + F", correct: false },
+                    { text: "Cmd + Right Arrow", correct: false }
+                ],
+                explanation: "Option + → (Right Arrow) jumps forward one word."
+            },
+            {
+                question: "You want to clear the entire command. What's the fastest way?",
+                scenario: "$ this is a long command I want to clear█",
+                options: [
+                    { text: "Ctrl + C", correct: true },
+                    { text: "Ctrl + U (from end)", correct: true },
+                    { text: "Select all and delete", correct: false },
+                    { text: "Backspace repeatedly", correct: false }
+                ],
+                explanation: "Ctrl + C cancels the current line, or Ctrl + U from the end clears it."
+            },
+            {
+                question: "How do you move the cursor to the end of the line?",
+                scenario: "$ █kubectl get pods --all-namespaces",
+                options: [
+                    { text: "Ctrl + E", correct: true },
+                    { text: "End key", correct: false },
+                    { text: "Cmd + Right Arrow", correct: false },
+                    { text: "Option + E", correct: false }
+                ],
+                explanation: "Ctrl + E moves to the end of the line."
+            },
+            {
+                question: "You want to jump backward one word. Which shortcut?",
+                scenario: "$ git commit -m 'message'█",
+                options: [
+                    { text: "Option + Left Arrow", correct: true },
+                    { text: "Ctrl + Left Arrow", correct: false },
+                    { text: "Ctrl + B", correct: false },
+                    { text: "Cmd + Left Arrow", correct: false }
+                ],
+                explanation: "Option + ← (Left Arrow) jumps backward one word."
+            },
+            {
+                question: "How do you clear everything before the cursor?",
+                scenario: "$ sudo apt-get install █package",
+                options: [
+                    { text: "Ctrl + U", correct: true },
+                    { text: "Ctrl + K", correct: false },
+                    { text: "Ctrl + W", correct: false },
+                    { text: "Cmd + Backspace", correct: false }
+                ],
+                explanation: "Ctrl + U clears from start of line to cursor."
+            },
+            {
+                question: "You typed 'teh' instead of 'the'. What's the quickest fix?",
+                scenario: "$ echo teh█",
+                options: [
+                    { text: "Ctrl + T (swap last two characters)", correct: true },
+                    { text: "Delete and retype", correct: false },
+                    { text: "Use backspace twice", correct: false },
+                    { text: "Ctrl + Z", correct: false }
+                ],
+                explanation: "Ctrl + T swaps the last two characters - perfect for typos like 'teh'!"
+            },
+            {
+                question: "How do you search through your command history?",
+                scenario: "$ (you want to find a previous docker command)",
+                options: [
+                    { text: "Ctrl + R", correct: true },
+                    { text: "Up Arrow repeatedly", correct: false },
+                    { text: "Cmd + F", correct: false },
+                    { text: "Ctrl + H", correct: false }
+                ],
+                explanation: "Ctrl + R opens reverse search. Type to find matching commands."
+            }
+        ];
+
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizStreak = 0;
+
+        function loadQuizQuestion() {
+            if (currentQuizIndex >= quizQuestions.length) {
+                showQuizComplete();
+                return;
+            }
+
+            const question = quizQuestions[currentQuizIndex];
+            const quizContent = document.getElementById('quizContent');
+
+            quizContent.innerHTML = `
+                <div class="question-card">
+                    <div class="question-number">Question ${currentQuizIndex + 1} of ${quizQuestions.length}</div>
+                    <div class="question-text">${question.question}</div>
+                    ${question.scenario ? `<div class="scenario">${question.scenario}</div>` : ''}
+                </div>
+                <div class="answer-options" id="answerOptions"></div>
+            `;
+
+            const optionsContainer = document.getElementById('answerOptions');
+            question.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `
+                    <div class="option-letter">${String.fromCharCode(65 + index)}</div>
+                    <div>${option.text}</div>
+                `;
+                btn.addEventListener('click', () => checkQuizAnswer(index, option.correct, question.explanation));
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('quizFeedback').className = 'feedback-box';
+            document.getElementById('nextQuestionBtn').className = 'next-question-btn';
+        }
+
+        function checkQuizAnswer(selectedIndex, isCorrect, explanation) {
+            const options = document.querySelectorAll('.option-btn');
+            options.forEach((btn, idx) => {
+                btn.classList.add('disabled');
+                if (quizQuestions[currentQuizIndex].options[idx].correct) {
+                    btn.classList.add('correct');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('incorrect');
+                }
+            });
+
+            const feedback = document.getElementById('quizFeedback');
+            feedback.className = 'feedback-box show ' + (isCorrect ? 'correct' : 'incorrect');
+
+            if (isCorrect) {
+                quizScore += 10;
+                quizStreak++;
+                feedback.textContent = `✅ Correct! ${explanation}`;
+            } else {
+                quizStreak = 0;
+                feedback.textContent = `❌ Not quite. ${explanation}`;
+            }
+
+            document.getElementById('quizScore').textContent = quizScore;
+            document.getElementById('quizStreak').textContent = quizStreak;
+            document.getElementById('nextQuestionBtn').className = 'next-question-btn show';
+        }
+
+        function showQuizComplete() {
+            const quizContent = document.getElementById('quizContent');
+            const percentage = Math.round((quizScore / (quizQuestions.length * 10)) * 100);
+
+            quizContent.innerHTML = `
+                <div class="question-card" style="text-align: center; padding: 50px;">
+                    <h2 style="font-size: 3rem; margin-bottom: 20px;">🎉</h2>
+                    <h3 style="font-size: 2rem; margin-bottom: 15px; color: #7c3aed;">Quiz Complete!</h3>
+                    <p style="font-size: 1.3rem; color: #4b5563;">You scored ${quizScore} points (${percentage}%)</p>
+                    <button onclick="restartQuiz()" style="margin-top: 30px; padding: 15px 40px; background: #7c3aed; color: white; border: none; border-radius: 10px; font-size: 1.1rem; cursor: pointer; font-weight: bold;">
+                        Restart Quiz
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('quizFeedback').className = 'feedback-box';
+            document.getElementById('nextQuestionBtn').className = 'next-question-btn';
+        }
+
+        function restartQuiz() {
+            currentQuizIndex = 0;
+            quizScore = 0;
+            quizStreak = 0;
+            document.getElementById('quizScore').textContent = '0';
+            document.getElementById('quizProgress').textContent = '0/10';
+            document.getElementById('quizStreak').textContent = '0';
+            loadQuizQuestion();
+        }
+
+        document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+            currentQuizIndex++;
+            document.getElementById('quizProgress').textContent = `${currentQuizIndex}/${quizQuestions.length}`;
+            loadQuizQuestion();
+        });
+
+        // Challenge Mode
+        const challenges = [
+            {
+                title: "Edit Command Challenge",
+                description: "Transform 'git status origin master' into 'git push origin main'",
+                steps: [
+                    { text: "Move cursor to start (Ctrl + A)", shortcut: "Ctrl + A" },
+                    { text: "Jump forward one word (Option + →)", shortcut: "Option + →" },
+                    { text: "Delete 'status' (Option + Delete)", shortcut: "Option + Delete" },
+                    { text: "Type 'push'", shortcut: "Type" },
+                    { text: "Jump to end (Ctrl + E)", shortcut: "Ctrl + E" },
+                    { text: "Delete 'master' (Option + Delete)", shortcut: "Option + Delete" },
+                    { text: "Type 'main'", shortcut: "Type" }
+                ]
+            },
+            {
+                title: "Quick Fix Challenge",
+                description: "Fix the typo in 'cd /usr/loacl/bin' (should be 'local')",
+                steps: [
+                    { text: "Jump to start (Ctrl + A)", shortcut: "Ctrl + A" },
+                    { text: "Jump forward 3 words", shortcut: "Option + → × 3" },
+                    { text: "Delete 'loacl' (Option + Delete)", shortcut: "Option + Delete" },
+                    { text: "Type 'local'", shortcut: "Type" }
+                ]
+            },
+            {
+                title: "Clean Up Challenge",
+                description: "Remove everything except 'package-name' from 'npm install --save-dev package-name'",
+                steps: [
+                    { text: "Jump to end (Ctrl + E)", shortcut: "Ctrl + E" },
+                    { text: "Jump back one word (Option + ←)", shortcut: "Option + ←" },
+                    { text: "Clear everything before (Ctrl + U)", shortcut: "Ctrl + U" }
+                ]
+            }
+        ];
+
+        let currentChallengeIndex = 0;
+        let completedSteps = new Set();
+        let totalChallengesCompleted = 0;
+
+        function loadChallenge() {
+            const challenge = challenges[currentChallengeIndex % challenges.length];
+
+            document.getElementById('challengeTitle').textContent = challenge.title;
+            document.getElementById('challengeDescription').textContent = challenge.description;
+
+            const stepsContainer = document.getElementById('challengeSteps');
+            stepsContainer.innerHTML = '';
+            completedSteps.clear();
+
+            challenge.steps.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'step';
+                stepDiv.innerHTML = `
+                    <div class="step-number">${index + 1}</div>
+                    <div class="step-text">
+                        <strong>${step.text}</strong>
+                        <div style="font-size: 0.85rem; color: #6b7280; margin-top: 4px;">${step.shortcut}</div>
+                    </div>
+                    <div class="step-check">✓</div>
+                `;
+                stepDiv.addEventListener('click', () => toggleStep(index));
+                stepsContainer.appendChild(stepDiv);
+            });
+
+            updateChallengeProgress();
+        }
+
+        function toggleStep(index) {
+            const steps = document.querySelectorAll('.step');
+            if (completedSteps.has(index)) {
+                completedSteps.delete(index);
+                steps[index].classList.remove('completed');
+            } else {
+                completedSteps.add(index);
+                steps[index].classList.add('completed');
+            }
+
+            updateChallengeProgress();
+
+            if (completedSteps.size === challenges[currentChallengeIndex % challenges.length].steps.length) {
+                setTimeout(() => {
+                    totalChallengesCompleted++;
+                    document.getElementById('challengesCompleted').textContent = totalChallengesCompleted;
+                    currentChallengeIndex++;
+                    loadChallenge();
+                }, 500);
+            }
+        }
+
+        function updateChallengeProgress() {
+            const total = challenges[currentChallengeIndex % challenges.length].steps.length;
+            const completed = completedSteps.size;
+            const percentage = Math.round((completed / total) * 100);
+            document.getElementById('challengeProgress').textContent = percentage + '%';
+        }
+
+        // Mode Switching
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.mode;
+
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                document.querySelectorAll('.sandbox-container, .quiz-container, .challenge-container').forEach(c => {
+                    c.classList.remove('active');
+                });
+
+                document.querySelector(`.${mode}-container`).classList.add('active');
+
+                if (mode === 'quiz' && currentQuizIndex === 0) {
+                    loadQuizQuestion();
+                } else if (mode === 'challenge' && currentChallengeIndex === 0) {
+                    loadChallenge();
+                }
+            });
+        });
+
+        // Keyboard shortcut support
+        const terminalDisplay = document.getElementById('terminalDisplay');
+
+        // Add visual focus indicator
+        terminalDisplay.addEventListener('focus', () => {
+            terminalDisplay.style.outline = '2px solid #4ec9b0';
+        });
+
+        terminalDisplay.addEventListener('blur', () => {
+            terminalDisplay.style.outline = '2px solid transparent';
+        });
+
+        // Handle keyboard shortcuts and text input
+        terminalDisplay.addEventListener('keydown', (e) => {
+            let handled = false;
+            let action = null;
+
+            // Ctrl + A: Jump to start
+            if (e.ctrlKey && e.key === 'a') {
+                e.preventDefault();
+                action = 'start';
+                cursorPosition = 0;
+                handled = true;
+            }
+            // Ctrl + E: Jump to end
+            else if (e.ctrlKey && e.key === 'e') {
+                e.preventDefault();
+                action = 'end';
+                cursorPosition = currentCommand.length;
+                handled = true;
+            }
+            // Ctrl + K: Clear after cursor
+            else if (e.ctrlKey && e.key === 'k') {
+                e.preventDefault();
+                action = 'clearAfter';
+                currentCommand = currentCommand.substring(0, cursorPosition);
+                handled = true;
+            }
+            // Ctrl + U: Clear before cursor
+            else if (e.ctrlKey && e.key === 'u') {
+                e.preventDefault();
+                action = 'clearBefore';
+                currentCommand = currentCommand.substring(cursorPosition);
+                cursorPosition = 0;
+                handled = true;
+            }
+            // Ctrl + W: Delete word before cursor
+            else if (e.ctrlKey && e.key === 'w') {
+                e.preventDefault();
+                action = 'deleteWord';
+                deleteWordBeforeCursor();
+                handled = true;
+            }
+            // Ctrl + T: Swap last two characters
+            else if (e.ctrlKey && e.key === 't') {
+                e.preventDefault();
+                if (cursorPosition >= 2) {
+                    const before = currentCommand.substring(0, cursorPosition - 2);
+                    const char1 = currentCommand[cursorPosition - 2];
+                    const char2 = currentCommand[cursorPosition - 1];
+                    const after = currentCommand.substring(cursorPosition);
+                    currentCommand = before + char2 + char1 + after;
+                }
+                handled = true;
+            }
+            // Option + Right Arrow (or Alt + F): Word forward
+            else if ((e.altKey && e.key === 'ArrowRight') || (e.altKey && e.key === 'f')) {
+                e.preventDefault();
+                action = 'wordForward';
+                cursorPosition = findWordBoundaryForward();
+                handled = true;
+            }
+            // Option + Left Arrow (or Alt + B): Word backward
+            else if ((e.altKey && e.key === 'ArrowLeft') || (e.altKey && e.key === 'b')) {
+                e.preventDefault();
+                action = 'wordBackward';
+                cursorPosition = findWordBoundaryBackward();
+                handled = true;
+            }
+            // Option + Delete (or Alt + Backspace): Delete word before cursor
+            else if (e.altKey && (e.key === 'Backspace' || e.key === 'Delete')) {
+                e.preventDefault();
+                action = 'deleteWord';
+                deleteWordBeforeCursor();
+                handled = true;
+            }
+            // Ctrl + C: Clear line (simulate cancel)
+            else if (e.ctrlKey && e.key === 'c') {
+                e.preventDefault();
+                currentCommand = '';
+                cursorPosition = 0;
+                handled = true;
+            }
+            // Regular Backspace
+            else if (e.key === 'Backspace' && !e.altKey && !e.ctrlKey) {
+                e.preventDefault();
+                if (cursorPosition > 0) {
+                    currentCommand = currentCommand.substring(0, cursorPosition - 1) +
+                                   currentCommand.substring(cursorPosition);
+                    cursorPosition--;
+                }
+                handled = true;
+            }
+            // Delete key
+            else if (e.key === 'Delete' && !e.altKey && !e.ctrlKey) {
+                e.preventDefault();
+                if (cursorPosition < currentCommand.length) {
+                    currentCommand = currentCommand.substring(0, cursorPosition) +
+                                   currentCommand.substring(cursorPosition + 1);
+                }
+                handled = true;
+            }
+            // Regular arrow keys
+            else if (e.key === 'ArrowLeft' && !e.altKey && !e.ctrlKey) {
+                e.preventDefault();
+                if (cursorPosition > 0) cursorPosition--;
+                handled = true;
+            }
+            else if (e.key === 'ArrowRight' && !e.altKey && !e.ctrlKey) {
+                e.preventDefault();
+                if (cursorPosition < currentCommand.length) cursorPosition++;
+                handled = true;
+            }
+            // Home/End keys
+            else if (e.key === 'Home') {
+                e.preventDefault();
+                cursorPosition = 0;
+                handled = true;
+            }
+            else if (e.key === 'End') {
+                e.preventDefault();
+                cursorPosition = currentCommand.length;
+                handled = true;
+            }
+            // Enter key (optional - just update original)
+            else if (e.key === 'Enter') {
+                e.preventDefault();
+                originalCommand = currentCommand;
+                handled = true;
+            }
+            // Regular character input
+            else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                currentCommand = currentCommand.substring(0, cursorPosition) +
+                               e.key +
+                               currentCommand.substring(cursorPosition);
+                cursorPosition++;
+                handled = true;
+            }
+            // Space key
+            else if (e.key === ' ' && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                currentCommand = currentCommand.substring(0, cursorPosition) +
+                               ' ' +
+                               currentCommand.substring(cursorPosition);
+                cursorPosition++;
+                handled = true;
+            }
+
+            if (handled) {
+                updateDisplay();
+
+                // Highlight corresponding button briefly
+                if (action) {
+                    const btn = document.querySelector(`[data-action="${action}"]`);
+                    if (btn) {
+                        btn.style.transform = 'scale(0.95)';
+                        btn.style.boxShadow = '0 0 20px rgba(59, 130, 246, 0.6)';
+                        setTimeout(() => {
+                            btn.style.transform = '';
+                            btn.style.boxShadow = '';
+                        }, 200);
+                    }
+                }
+            }
+        });
+
+        // Auto-focus terminal on load
+        setTimeout(() => {
+            terminalDisplay.focus();
+        }, 100);
+
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>
